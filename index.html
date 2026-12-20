@@ -598,6 +598,14 @@ body.hunter #cardwrap,body.hunter #recenter{visibility:hidden}
  #app.pk #msg{bottom:86px}
  #app.pk #recenter{bottom:82px}
 }
+/* phones: the build buttons fill the panel's width. Before this they stayed 46px and Safari (which ignores
+   justify-self on a block) left a blank strip on the right. Rows follow the column width, square up to 56px. */
+@media (max-width:820px){
+ #card{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,clamp(46px,calc((100vw - 181px)/4),56px));justify-self:stretch;max-width:290px;margin-left:auto}
+ #card button svg{width:36px;height:36px}
+ #mini{align-self:center}
+}
+@media (max-width:360px){#card{grid-template-rows:repeat(3,44px);gap:4px;padding:4px}#card button svg{width:32px;height:32px}}
 /* ===== cards that explain themselves (v19, js/93-cards19.js) ===== */
 /* while placing, the builder strip shows the building instead of the builder */
 #pinfo{display:none;grid-column:2;grid-row:1/4;min-width:0;color:var(--dim);font-size:15px;line-height:1.3}
@@ -6664,7 +6672,7 @@ function rainDraw(g){const T=VW;if(!T||!g||state!=='play')return;const w=T.w,h=T
  g.restore()}
 function gxTick(dt){GX.fc++;if((VW&&VW.W)!==GX.W)gxRepaint();
  if(wthr==='wind')fireTick(dt);else if(wthr==='frost')frostTick(dt);else if(wthr==='rain')rainTick(dt);
- GX.fieldT-=dt;if(GX.dirty&&GX.fieldT<=0){GX.dirty=false;GX.fieldT=GX_FIELD;fieldDirty=true;bldVer++}
+ GX.fieldT-=dt;if(GX.dirty&&GX.fieldT<=0){GX.dirty=false;GX.fieldT=GX_FIELD;fTerr=null;fieldDirty=true;bldVer++}
  GX.miniT-=dt;if(GX.mini&&GX.miniT<=0&&VW&&VW.W&&VW.W.ground){GX.miniT=GX_MINI;GX.mini=false;try{drawMiniBase(VW.W.ground)}catch(_){}}}
 {const f=rulesUpdate;rulesUpdate=function(dt,...a){const r=f(dt,...a);if(state==='play')gxTick(dt);return r}}
 {const f=newGame;newGame=function(...a){gxReset();return f(...a)}}
@@ -6677,11 +6685,11 @@ function gxTick(dt){GX.fc++;if((VW&&VW.W)!==GX.W)gxRepaint();
   if(wthr==='rain')GX.flood=floodOrder();
   for(const [i,t] of o.f||[]){if(Number.isInteger(i)&&i>=0&&i<N&&terr[i]!==WATER){GX.fl.set(i,terr[i]);terr[i]=WATER}}
   for(const [i,t,sp] of o.fi||[])if(terr[i]===TREE){GX.lit.add(i);GX.fires.push({i,t,sp,hT:0})}
-  GX.fzWarn=o.w||0;GX.spell=o.s==null?-1:o.s;GX.warned=o.r==null?-1:o.r;GX.W=null;fieldDirty=true;bldVer++}return r}}
+  GX.fzWarn=o.w||0;GX.spell=o.s==null?-1:o.s;GX.warned=o.r==null?-1:o.r;GX.W=null;fTerr=null;fieldDirty=true;bldVer++}return r}}
 try{window.__gx={put:{
  cart:(x,z)=>{if(!PD.c)pdUp(level);if(!PD.c)return false;PD.c.x=x;PD.c.z=z;PD.c.t=999;return true},
  nug:(x,z)=>{nuggets.push({x,z,val:5,t:0});return true},
- seed:(x,z)=>{if(!HS.s)hsUp();if(!HS.s)return false;Object.assign(HS.s,{x,z,t:999,dropped:true,lock:0});return true}},K:{RAIN_P,FIRE_EVERY,FIRE_CATCH,FIRE_SPREAD,FIRE_P,FIRE_T,FIRE_MAX,FIRE_NIGHT,FIRE_EDGE,FREEZE_AT,FREEZE_RATE,RAIN_AT,RAIN_LEN,RAIN_RISE,RAIN_W},
+ seed:(x,z)=>{if(!HS.s)hsUp();if(!HS.s)return false;Object.assign(HS.s,{x,z,t:999,dropped:true,lock:0});return true}},K:{RAIN_P,FIRE_EVERY,FIRE_CATCH,FIRE_SPREAD,FIRE_P,FIRE_T,FIRE_MAX,FIRE_NIGHT,FIRE_EDGE,FREEZE_AT,FREEZE_RATE,RAIN_AT,RAIN_LEN,RAIN_RISE,RAIN_W,GX_FIELD},
  st:()=>GX,fire:i=>fireStart(i),flood:()=>GX.flood||(GX.flood=floodOrder()),order:()=>freezeOrder()}}catch(_){}
 const QUICK={mode:'siege',diff:'normal',rk:'ranger',allies:2,camp:false,map:'classic',tw:true};
 let tView='main',qPrev=null;
