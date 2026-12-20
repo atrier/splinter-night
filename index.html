@@ -629,6 +629,12 @@ body.hunter #cardwrap,body.hunter #recenter{visibility:hidden}
 #sbox:not(.setv) > .setpage{display:none}
 #sbox .setpage h3{margin:0 0 4px}
 #sbox .setpage .opts{margin-top:14px}
+/* ===== skills grow stronger at levels 5, 10 and 15 (v20, js/95-skillup20.js) ===== */
+/* the rank, II to IV, top right of the skill button (the key sits top left on desktop) */
+#card button .rk{position:absolute;right:3px;top:1px;font:600 11px/1 var(--pix,'Pixelify Sans',monospace);color:#9be070;text-shadow:1px 1px 0 var(--ol),-1px 0 0 var(--ol),0 -1px 0 var(--ol)}
+/* a new rank: the button glows for a few seconds, like a world pointer */
+#card button.skup{border-color:#9be070;box-shadow:0 0 0 2px #9be070,var(--px);animation:ptrGlow 1.1s steps(2,jump-none) infinite}
+@media (prefers-reduced-motion:reduce){#card button.skup{animation:none}}
 </style>
 </head>
 <body>
@@ -3275,8 +3281,21 @@ function aiGift(b){if(b===ME)return;b.giftT-=.25;if(b.giftT>0)return;b.giftT=8;i
  let t=null;for(const o of B){if(o===b||o.dead||time<(o.giftRx||0))continue;const g=o===ME?gold:o.gold;if(g<40&&(!t||g<(t===ME?gold:t.gold)))t=o}if(!t)return;
  const g=Math.min(80,Math.floor(b.gold-300));b.gold-=g;credit(t,g);t.giftRx=time+30;ST.gift++;ST.giftG+=g;if(t===ME){say(b.name+' sent you '+g+' gold');sfx('coin');popText(ME.x,1.3,ME.z,'+'+g,'#f2c94c')}}
 function aiHowl(b){if(b.skCd>0||!b.ai||(b.hw||0)>=2)return;for(const o of B){if(o.dead||o===b)continue;let n=0;for(const e of enemies)if(live_(e)&&e.big&&Math.hypot(e.x-o.x,e.z-o.z)<2.4)n++;if(n&&(o.hp<o.maxHp*.6||n>=2)){spiritHowl(b);return}}}
-function v12Snap(){return{tw:twist,bn:boon,nw:nextWave,wm:wmul,en:eliteN,et:evT,seal:sealT,items:B.map(b=>b.item||0)}}
-function v12Load(d){if(!d){nextWave=GRACE+waveN*WAVE_EVERY;return}twist=ownKey(TWISTS,d.tw)?d.tw:null;boon=ownKey(BOONS,d.bn)?d.bn:null;nextWave=d.nw;wmul=d.wm;eliteN=d.en;evT=d.et;sealT=d.seal||0;twShown=true;(d.items||[]).forEach((k,i)=>{if(B[i])B[i].item=k||null})}
+function svEnc(o){if(o==null)return o;const M=new Map();B.forEach((b,k)=>M.set(b,{$b:k}));veins.forEach((v,k)=>M.set(v,{$v:k}));for(const b of bldList)M.set(b,{$t:b.i});for(const e of enemies)M.set(e,null);
+ return JSON.parse(JSON.stringify(o,(k,v)=>v&&typeof v==='object'?(M.has(v)?M.get(v):v instanceof Set?{$s:[...v]}:v):v))}
+function svDec(o){if(o==null||typeof o!=='object')return null;
+ return JSON.parse(JSON.stringify(o),(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?(v.$b!=null?B[v.$b]||null:v.$v!=null?veins[v.$v]||null:v.$t!=null?bld[v.$t]||null:Array.isArray(v.$s)?new Set(v.$s):v):v)}
+const svTile=i=>Number.isInteger(i)&&i>=0&&i<N;
+function v12Snap(){return{tw:twist,bn:boon,nw:nextWave,wm:wmul,en:eliteN,et:evT,seal:sealT,items:B.map(b=>b.item||0),
+ x:svEnc({ev,lastEv,evBad,wbag,ebag,darkT,frenzyT,burrow,cache,st:stones?{L:stones.slice(),t:stones.t,told:!!stones.told}:null,decoys,helpCd,dirT,marked,markT,ST})}}
+function v12Load(d){if(!d){nextWave=GRACE+waveN*WAVE_EVERY;return}twist=ownKey(TWISTS,d.tw)?d.tw:null;boon=ownKey(BOONS,d.bn)?d.bn:null;nextWave=d.nw;wmul=d.wm;eliteN=d.en;evT=d.et;sealT=d.seal||0;twShown=true;(d.items||[]).forEach((k,i)=>{if(B[i])B[i].item=k||null});
+ const x=svDec(d.x);if(!x)return;
+ ev=x.ev&&ownKey(EVN,x.ev.k)&&(x.ev.k!=='mark'||x.ev.t)?x.ev:null;lastEv=ownKey(EVN,x.lastEv)?x.lastEv:'';evBad=+x.evBad||0;
+ if(Array.isArray(x.wbag))wbag=x.wbag.filter(v=>v>0);if(Array.isArray(x.ebag))ebag=x.ebag.filter(k=>ownKey(ET,k));
+ darkT=+x.darkT||0;frenzyT=+x.frenzyT||0;burrow=x.burrow&&svTile(x.burrow.a)?x.burrow:null;cache=x.cache&&svTile(x.cache.i)?x.cache:null;
+ const L=x.st&&Array.isArray(x.st.L)?x.st.L.filter(s=>s&&svTile(s.i)):[];if(L.length){stones=L;stones.t=+x.st.t||0;stones.told=!!x.st.told}else stones=null;
+ decoys=Array.isArray(x.decoys)?x.decoys.filter(o=>o&&!o.dead):[];helpCd=+x.helpCd||0;dirT=+x.dirT||0;marked=x.marked||null;markT=marked?+x.markT||0:0;
+ if(x.ST&&typeof x.ST==='object')Object.assign(ST,x.ST)}
 function v12Sprites(){const {mix,grain,shade,LIT}=HDA;
  const c=GH(32,28,2,2),WD='#8a5a2e',GD='#e8b830';c.r(0,10,28,16,WD);c.r(0,10,28,2,'#b07a40');c.r(0,2,28,8,'#a06a36');c.r(2,0,24,2,'#c08a50');c.r(2,1,24,1,mix('#c08a50',LIT,.3));c.r(0,8,28,2,'#5e3c1c');c.r(0,24,28,2,'#5e3c1c');
  grain(c,0,2,27,23,WD,mix(WD,'#5e3c1c',.5),111,.5,3,7);grain(c,0,2,27,7,'#a06a36',mix('#a06a36','#5e3c1c',.45),113,.5,3,6);
@@ -4417,7 +4436,11 @@ function k7Tick(dt){
  for(let k=pools.length-1;k>=0;k--)if(time>=pools[k].t1)pools.splice(k,1)}
 {const u0=update;update=function(dt){u0(dt);if(state==='play'&&!perkOffer)k7Tick(dt)}}
 {const n0=newGame;newGame=function(...a){globs.length=0;pools.length=0;return n0(...a)}}
-{const r0=restore;restore=function(d){globs.length=0;pools.length=0;const ok=r0(d);for(const b of B){b.fp=[];b.fpN=0}return ok}}
+{const s0=snap;snap=function(...a){const d=s0(...a);if(d&&Array.isArray(d.en)){const L=enemies.filter(e=>!e.dead);d.en.forEach((q,k)=>{const e=L[k];if(!e||e.type!==q.t)return;
+ if(e.type==='stump'){if(e.rooted)q.rt=1;if(e.rtW>0)q.rw=+e.rtW.toFixed(2);if(e.sprT!=null)q.sp=+e.sprT.toFixed(2)}if(e.mom){const m=L.indexOf(e.mom);if(m>=0)q.mo=m}})}return d}}
+{const r0=restore;restore=function(d,...a){globs.length=0;pools.length=0;const ok=r0(d,...a);for(const b of B){b.fp=[];b.fpN=0}
+ if(ok&&d&&Array.isArray(d.en)){const L=enemies.filter(e=>!e.dead);d.en.forEach((q,k)=>{const e=L[k];if(!e||e.type!==q.t)return;
+  if(e.type==='stump'){if(q.rt)e.rooted=true;if(q.rw>0)e.rtW=+q.rw;if(q.sp!=null)e.sprT=+q.sp}const m=L[q.mo];if(m&&m.type==='stump')e.mom=m})}return ok}}
 function k7Ground(g,X,Y){const on=(x,y)=>x>-40&&y>-40&&x<cv.clientWidth+40&&y<cv.clientHeight+40;
  if(pools.length){const im=puffImg(12,'#a8862a');for(const p of pools){const x=X(p.x),y=Y(p.z);if(!on(x,y))continue;g.globalAlpha=.42*Math.min(1,(p.t1-time)/1.2);g.drawImage(im,Math.round(x-im.width/2),Math.round(y-im.height/2+3))}}
  if(globs.length){const ri=ringImg(Math.round(TS*SAP_R*2),'#ffd24a'),bi=puffImg(3,'#d8c050');for(const q of globs){const x=X(q.x),y=Y(q.z);if(!on(x,y))continue;
@@ -6875,18 +6898,76 @@ try{$('screen').addEventListener('click',e=>{const b=e.target.closest&&e.target.
  window.addEventListener('keydown',e=>{if(!setOpen||e.key!=='Escape'||!(screenKind==='pause'||screenKind==='title'))return;e.preventDefault();e.stopImmediatePropagation();setOpen=false;setShow();
   try{const g=$('sbox').querySelector('button[data-setgo]');if(g&&g.focus)g.focus()}catch(_){}},true)}catch(e){}
 try{window.__settings={open:()=>setOpen,set:v=>{setOpen=!!v;setShow()}}}catch(e){}
+const SKUP_LV=[5,10,15],SKUP_RN=['','II','III','IV'];
+const skRank=b=>!b?1:1+(b.lv>=SKUP_LV[0])+(b.lv>=SKUP_LV[1])+(b.lv>=SKUP_LV[2]);
+const SK0={sprint:Object.assign({},SKILL.sprint),mend:Object.assign({},SKILL.mend),rush:Object.assign({},SKILL.rush),flare:Object.assign({},UL_FLARE)};
+const SKUP={
+ bolt:['Recharges in 6 seconds instead of 8','Throws a second axe at another Deadwood in sight','Throws three axes at once'],
+ sprint:['Lasts 4 seconds instead of 3','Recharges in 10 seconds instead of 14','Nothing can hurt you while you sprint'],
+ mend:['Restores 50% instead of 35%','Reaches 6 tiles instead of 4, and mends 25% of your own health too','Buildings it reaches take half damage for 6 seconds'],
+ rush:['Lasts 13 seconds instead of 9','Recharges in 45 seconds instead of 60','Starts with 40 gold at once'],
+ flare:['Reaches 4 tiles instead of 3','Freezes them for 2.5 seconds instead of 1.5','Recharges in 11 seconds instead of 16']};
+const SKUP_BRACE=.5;
+function skVals(k,r){const S=SK0;switch(k){
+ case 'bolt':return{cd:r>=2?6:BOLT_CD,n:r>=4?3:r>=3?2:1};
+ case 'sprint':return{dur:S.sprint.dur+(r>=2?1:0),cd:r>=3?10:S.sprint.cd,inv:r>=4};
+ case 'mend':return{f:r>=2?.5:S.mend.f,r:r>=3?6:S.mend.r,cd:S.mend.cd,self:r>=3?.25:0,brace:r>=4?6:0};
+ case 'rush':return{dur:S.rush.dur+(r>=2?4:0),cd:r>=3?45:S.rush.cd,gold:r>=4?40:0};
+ case 'flare':return{r:S.flare.r+(r>=2?1:0),stun:S.flare.stun+(r>=3?1:0),cd:r>=4?11:S.flare.cd,see:S.flare.see}}
+ return null}
+const skKind=b=>b&&RUNNERS[b.rk]?RUNNERS[b.rk].sk:null;
+function skWith(b,fn){const k=skKind(b),v=k?skVals(k,skRank(b)):null;if(!v)return fn(null,k);const sv=[];const set=(o,p,x)=>{sv.push([o,p,o[p]]);o[p]=x};
+ if(k==='sprint'){set(SKILL.sprint,'dur',v.dur);set(SKILL.sprint,'cd',v.cd)}
+ else if(k==='mend'){set(SKILL.mend,'f',v.f);set(SKILL.mend,'r',v.r)}
+ else if(k==='rush'){set(SKILL.rush,'dur',v.dur);set(SKILL.rush,'cd',v.cd)}
+ else if(k==='flare'){set(UL_FLARE,'r',v.r);set(UL_FLARE,'stun',v.stun);set(UL_FLARE,'cd',v.cd)}
+ try{return fn(v,k)}finally{for(let i=sv.length-1;i>=0;i--){const s=sv[i];s[0][s[1]]=s[2]}}}
+function skMoreAxes(b,n){const last=shots[shots.length-1],first=last&&last.kind==='bolt'&&last.by===b?last.t:null,L=[];
+ for(const e of enemies){if(e===first||e.dead||e.rise>0||e.inv>0||!seeV(e))continue;const d=Math.hypot(e.x-b.x,e.z-b.z);if(d<BOLT_R)L.push([d,e])}
+ L.sort((p,q)=>p[0]-q[0]);let n2=0;for(const [,e] of L.slice(0,n)){shots.push({x:b.x,y:.9,z:b.z,t:e,dmg:boltDmg(b),tx:e.x,tz:e.z,dead:false,kind:'bolt',by:b});n2++}return n2}
+function skAfter(b,k,v){const me=b===ME;
+ if(k==='bolt'){if(BOLT_CD>0)b.skCd*=v.cd/BOLT_CD;if(v.n>1)skMoreAxes(b,v.n-1)}
+ else if(k==='sprint'){if(v.inv)b.inv=Math.max(b.inv||0,b.spr)}
+ else if(k==='mend'){if(v.self&&b.hp<b.maxHp){b.hp=Math.min(b.maxHp,b.hp+b.maxHp*v.self);popText(b.x,1.4,b.z,'+'+Math.round(b.maxHp*v.self),'#9be070')}
+  if(v.brace)for(const o of bldList)if(!o.dead&&o.prog>=1&&Math.hypot(o.x-b.x,o.z-b.z)<v.r)o.brT=time+v.brace}
+ else if(k==='rush'){if(v.gold){credit(b,v.gold);popText(b.x,1.6,b.z,'+'+v.gold,'#f2c94c')}}}
+{const f0=useSkill;useSkill=function(b,...a){const u=b||ME;if(!u||u.dead||u.jailed||state!=='play'||!skKind(u))return f0(b,...a);
+ return skWith(u,(v,k)=>{const ok=f0(b,...a);if(ok&&v){skAfter(u,k,v);if(u===ME)refreshCard()}return ok})}}
+{const f0=aiSkill;aiSkill=function(b,...a){if(!b||!skKind(b))return f0(b,...a);return skWith(b,()=>f0(b,...a))}}
+{const f0=damageB;damageB=function(b,d,...a){if(b&&b.brT>time)d*=SKUP_BRACE;return f0(b,d,...a)}}
+function skNow(b,k,v){const pct=f=>Math.round(f*100)+'%';
+ if(k==='bolt')return (v.n>1?'Throws '+v.n+' axes at the nearest Deadwoods':'Throws an axe at the nearest Deadwood')+' in sight for '+boltDmg(b)+' damage'+(v.n>1?' each':'')+'. Recharges in '+v.cd+' seconds.';
+ if(k==='sprint')return 'Run 70% faster for '+v.dur+' seconds'+(v.inv?', and nothing can hurt you meanwhile':'')+'. Recharges in '+v.cd+' seconds.';
+ if(k==='mend')return 'Restore '+pct(v.f)+' health to every building within '+Math.floor(v.r)+' tiles, yours and your teammates’'+(v.self?', and '+pct(v.self)+' of your own':'')+'.'+(v.brace?' They take half damage for '+v.brace+' seconds.':'')+' Recharges in '+v.cd+' seconds.';
+ if(k==='rush')return (v.gold?'Get '+v.gold+' gold at once. Then f':'F')+'or '+v.dur+' seconds you mine twice as fast and your shafts pay 50% more. Recharges in '+v.cd+' seconds.';
+ if(k==='flare')return 'Light a flare: Deadwoods within '+v.r+' tiles freeze for '+v.stun+' seconds, and you see far around you for '+v.see+' seconds, even in fog. Recharges in '+v.cd+' seconds.';
+ return ''}
+function skNext(b){const k=skKind(b),r=skRank(b);return SKUP[k]&&r<4?'At level '+SKUP_LV[r-1]+': '+SKUP[k][r-1].charAt(0).toLowerCase()+SKUP[k][r-1].slice(1)+'.':''}
+{const f0=skTip;skTip=function(b,...a){const k=skKind(b);if(!k||!SKUP[k])return f0(b,...a);const v=skVals(k,skRank(b));const nx=skNext(b);return skNow(b,k,v)+(nx?' '+nx:'')}}
+{const f0=cardFor;cardFor=function(...a){const L=f0(...a);if(!L||!P||!L[7]||L[7].a!=='skill'||P.jailed)return L;const r=skRank(P);if(r>1)L[7]=Object.assign({},L[7],{name:L[7].name+' '+SKUP_RN[r-1],rk:r});return L}}
+let skGlowT=0;
+{const f0=refreshCard;refreshCard=function(...a){const r=f0(...a);if(QUIET)return r;try{const k=cardDef.findIndex(d=>d&&d.a==='skill'),b=k>=0&&$('card').children[k];
+  if(b){const d=cardDef[k];if(d.rk&&!b.querySelector('.rk')){const s=document.createElement('span');s.className='rk';s.textContent=SKUP_RN[d.rk-1];b.appendChild(s)}b.classList.toggle('skup',skGlowT>time)}}catch(_){}return r}}
+{const f0=gainXp;gainXp=function(n,b,...a){const u=b||ME,r0=u?skRank(u):1,res=f0(n,b,...a);
+ if(u&&u===ME&&!QUIET&&skRank(u)>r0){const k=skKind(u),r=skRank(u);if(SKUP[k]){const nm=(k==='flare'?'Flare':SKILL[k].name)+' '+SKUP_RN[r-1];
+   say('Your skill grows stronger. '+nm+': '+SKUP[k][r-2].charAt(0).toLowerCase()+SKUP[k][r-2].slice(1));skGlowT=time+6;refreshCard()}}
+ return res}}
+{const f0=hud;hud=function(dt,...a){const r=f0(dt,...a);if(skGlowT&&skGlowT<=time&&!QUIET){skGlowT=0;try{const e=$('card').querySelector('button.skup');if(e)e.classList.remove('skup')}catch(_){}}return r}}
+try{window.__skillup={rank:skRank,vals:skVals,K:{SKUP_LV,SKUP,SK0},tip:b=>skTip(b),next:skNext,glow:()=>skGlowT>time,
+ use:b=>useSkill(b),hurt:(b,d,e)=>hurtB(b,d,e),dmgB:(b,d)=>damageB(b,d),gain:(n,b)=>gainXp(n,b),shots:()=>shots,SKILL:()=>SKILL,flare:()=>UL_FLARE,RUNNERS:()=>RUNNERS,card:()=>cardDef}}catch(_){}
 function fit(){if(!VW)return;const w=Math.max(1,wrapEl.clientWidth),h=Math.max(1,wrapEl.clientHeight),dpr=Math.min(3,window.devicePixelRatio||1);VW.cw=w;VW.ch=h;VW.dpr=dpr;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);VW.k=0}
 const ro=new ResizeObserver(fit);ro.observe(wrapEl);
 let last=0,acc=0;
 const VR=(()=>{let a=0x9e3779b9;return()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}})();
 {const draw=render;render=function(dt){const rules=R;R=VR;try{return draw(dt)}finally{R=rules}}}
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/1000||0);last=t;acc+=dt;while(acc>=STEP){update(STEP);acc-=STEP}render(dt);logFrame(dt)}
-const bSnap=b=>({x:b.x,z:b.z,hp:b.hp,face:b.face,lv:b.lv,xp:b.xp,rk:b.rk,gold:b.gold,bootsLv:b.bootsLv,wallLv:b.wallLv,edge:b.edge||0,jailed:b.jailed,jt:b.jt,skCd:b.skCd,name:b.name,col:b.col,ai:b.ai?{side:b.ai.side||-1}:null});
-function snap(){if(!P||state==='title'||state==='load')return{state:'title'};
- return{v:4,v12:v12Snap(),state:state==='play'?'paused':state,seed,diff,gameMode,waveN,respawnQ,mineAcc,gold,time,level,spawnT,alphaN,bootsLv,wallLv,kills,nugT,hurts,broken,sl:soloLife,
-  team:B.map(bSnap),cam:{x:cam.x,z:cam.z,d:cam.zt},
+const bSnap=(b,PL)=>({x:b.x,z:b.z,hp:b.hp,face:b.face,lv:b.lv,xp:b.xp,rk:b.rk,gold:b.gold,bootsLv:b.bootsLv,wallLv:b.wallLv,edge:b.edge||0,jailed:b.jailed,jt:b.jt,skCd:b.skCd,name:b.name,col:b.col,ai:b.ai?{side:b.ai.side||-1,p:PL?PL.indexOf(b.ai.plan):-1,x:svEnc(Object.assign({},b.ai,{plan:undefined}))}:null});
+const aiPlans=()=>{const L=[];for(const b of B)if(b.ai&&b.ai.plan&&!L.includes(b.ai.plan))L.push(b.ai.plan);if(campPlan&&!L.includes(campPlan))L.push(campPlan);return L};
+function snap(){if(!P||state==='title'||state==='load')return{state:'title'};const PL=aiPlans();
+ return{v:4,aip:svEnc(PL),camp:campPlan?PL.indexOf(campPlan):-1,cmv:campMoved,v12:v12Snap(),state:state==='play'?'paused':state,seed,diff,gameMode,waveN,respawnQ,mineAcc,gold,time,level,spawnT,alphaN,bootsLv,wallLv,kills,nugT,hurts,broken,sl:soloLife,
+  team:B.map(b=>bSnap(b,PL)),cam:{x:cam.x,z:cam.z,d:cam.zt},
   blds:bldList.map(b=>({t:b.type,i:b.i,hp:b.hp,mh:b.maxHp,lv:b.lv,sp:b.spent,pr:b.prog,mt:b.mt,o:Math.max(0,B.indexOf(b.own))})),
-  en:enemies.filter(e=>!e.dead).map(e=>({t:e.type,x:e.x,z:e.z,hp:e.hp,mh:e.maxHp,spd:e.spd,dps:e.dps0||e.dps,bite:e.bite,g:e.gold,inv:e.inv,bk:e.bark||0,blk:e.blk,sb:e.sb,tmp:e.tmp?1:0})),
+  en:enemies.filter(e=>!e.dead).map(e=>({t:e.type,x:e.x,z:e.z,hp:e.hp,mh:e.maxHp,spd:e.spd,dps:e.dps0||e.dps,bite:e.bite,g:e.gold,inv:e.inv,bk:e.bark||0,blk:e.blk,sb:e.sb,tmp:e.tmp?1:0,lv:e.lv})),
   nug:nuggets.map(n=>({x:n.x,z:n.z,val:n.val}))}}
 const ownKey=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k),
  saveOk=d=>{try{return Array.isArray(d.blds)&&d.blds.every(s=>s&&Number.isInteger(s.i)&&s.i>=0&&s.i<N)&&Array.isArray(d.en)&&Array.isArray(d.nug)&&Array.isArray(d.respawnQ)&&
@@ -6896,7 +6977,10 @@ function restore(d){if(!d||(d.v!==3&&d.v!==4)||!saveOk(d))return false;gameMode=
  gold=d.gold;time=d.time;level=d.level;spawnT=d.spawnT;alphaN=d.alphaN;bootsLv=d.bootsLv;wallLv=d.wallLv;kills=d.kills;nugT=d.nugT;hurts=d.hurts||0;broken=d.broken||0;waveN=d.waveN;respawnQ=d.respawnQ.slice();mineAcc=d.mineAcc||0;soloLife=d.sl??1;v12Load(d.v12);
  if(d.v===4){d.team.forEach((s,k)=>{const b=B[k];if(!b)return;const ai=b.ai;s=plainName(s);Object.assign(b,s);b.ai=s.ai?Object.assign(ai||{},{side:s.ai.side}):null;b.maxHp=heroMax(b);b.dead=!!s.jailed;if(b.ai&&b.ai.plan&&b.ai.plan.kind==='juke'&&!b.jailed){}})}else{Object.assign(P,d.P);P.lv=P.lv||1;P.xp=P.xp||0;P.maxHp=heroMax(P)}cam.x=d.cam.x;cam.z=d.cam.z;cam.zt=cam.zoom=clamp(d.cam.d||15,9,24);cam.follow=true;
  for(const s of d.blds){const b={type:s.t,i:s.i,tx:s.i%MW,ty:(s.i/MW)|0,x:s.i%MW+.5,z:((s.i/MW)|0)+.5,hp:s.hp,maxHp:s.mh,lv:s.lv,spent:s.sp,prog:s.pr,cd:0,mt:s.mt,chewers:0,shake:0,dead:false,own:B[s.o||0]||ME};bld[s.i]=b;bldList.push(b);bldVer++}
- for(const e of d.en){const ty=ELITE_OLD[e.t]||e.t,b=ET[ty];if(!b)continue;const ob=ty==='ironbark'&&e.bk==null;enemies.push({type:ty,bark:ob?(e.inv>0?BARK:0):e.bk||0,dps0:ty==='lumberer'?e.dps:undefined,x:e.x,z:e.z,hp:e.hp,maxHp:e.mh,spd:e.spd,dps:e.dps,bite:e.bite,gold:e.g,big:b.big,r:b.big?.85:.32,sc:b.sc,tgt:-1,chew:null,recheck:0,bcd:0,stun:0,rise:0,flash:0,face:0,ph:R()*6,mv:false,chomp:0,dead:false,dt:0,inv:ob?0:e.inv||0,blk:e.blk||8,sb:e.sb||9,tmp:!!e.tmp})}
+ if(d.v===4&&Array.isArray(d.aip)){const PL=svDec(d.aip)||[];d.team.forEach((s,k)=>{const b=B[k];if(!b||!b.ai||!s.ai)return;const pl=PL[s.ai.p];if(pl&&pl.home&&pl.v)b.ai.plan=pl;
+   const x=svDec(s.ai.x);if(x){delete x.plan;Object.assign(b.ai,x,{side:b.ai.side,plan:b.ai.plan})}});
+  if(PL[d.camp]&&PL[d.camp].v)campPlan=PL[d.camp];campMoved=d.cmv?1:0}
+ for(const e of d.en){const ty=ELITE_OLD[e.t]||e.t,b=ET[ty];if(!b)continue;const ob=ty==='ironbark'&&e.bk==null;enemies.push({type:ty,bark:ob?(e.inv>0?BARK:0):e.bk||0,dps0:ty==='lumberer'?e.dps:undefined,x:e.x,z:e.z,hp:e.hp,maxHp:e.mh,spd:e.spd,dps:e.dps,bite:e.bite,gold:e.g,big:b.big,r:b.big?.85:.32,sc:b.sc,tgt:-1,chew:null,recheck:0,bcd:0,stun:0,rise:0,flash:0,face:0,ph:R()*6,mv:false,chomp:0,dead:false,dt:0,inv:ob?0:e.inv||0,blk:e.blk||8,sb:e.sb||9,tmp:!!e.tmp,lv:Number.isInteger(e.lv)?e.lv:undefined})}
  nuggets=d.nug.map(n=>({x:n.x,z:n.z,val:n.val,t:R()*6}));fieldDirty=true;computeFields();visT=0;
  state=d.state==='paused'?'paused':d.state;if(state==='paused')showScreen('pause');else if(state==='over'||state==='win')showScreen(state);refreshCard();return true}
 function start(data){const ok=initView();fit();
