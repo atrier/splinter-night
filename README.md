@@ -4,7 +4,7 @@ A top-down pixel survival game that runs in the browser. At nightfall the dead t
 
 **Play:** https://atrier.github.io/splinter-night/
 
-Free to play with no sign-up. The game keeps best times and settings in the player's own browser (`localStorage`) and sends no data anywhere. It loads nothing from other sites: the two fonts (Pixelify Sans and Cinzel, SIL Open Font License) are built into the page.
+Free to play with no sign-up. The game keeps best times and settings in the player's own browser (`localStorage`). It also sends a short log of each night to the game's own database, to help improve the game: what happened and when, and the screen size and kind of device. The log holds no name, account or IP address. You can turn it off in the game's Settings, and it stays off if your browser asks not to be tracked (Do Not Track or Global Privacy Control). The game loads nothing from other sites: its fonts (Pixelify Sans and Cinzel, SIL Open Font License, and our own digits) are built into the page.
 
 ## Files
 
